@@ -1,0 +1,69 @@
+name: Release
+
+on:
+  push:
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
+
+permissions:
+  contents: read
+
+jobs:
+  prepare:
+    if: github.repository == 'dayjs/day.dart' && github.event.created
+    runs-on: ubuntu-latest
+    outputs:
+      notes: ${{ steps.changelog.outputs.notes }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check version and extract release notes
+        id: changelog
+        shell: ruby {0}
+        run: |
+          require 'yaml'
+          require 'securerandom'
+
+          tag = ENV.fetch('GITHUB_REF_NAME')
+          version = YAML.safe_load_file('pubspec.yaml').fetch('version')
+          abort "Tag #{tag} does not match pubspec.yaml version #{version}" unless tag == "v#{version}"
+
+          sections = File.read('CHANGELOG.md').split(/^## /).drop(1)
+          matches = sections.each_index.select { |i| sections[i].start_with?("[#{version}]") }
+          abort "Expected one CHANGELOG.md section for #{version}" unless matches.size == 1
+          index = matches.first
+          notes = sections[index].partition("\n").last.strip
+          abort "Empty release notes for #{version}" if notes.empty?
+
+          previous = sections[index + 1].to_s[/\A\[(\d+\.\d+\.\d+)\]/, 1]
+          abort "Missing previous version in CHANGELOG.md" unless previous
+          repo = ENV.fetch('GITHUB_REPOSITORY')
+          notes << "\n\n**Full Changelog**: https://github.com/#{repo}/compare/v#{previous}...#{tag}"
+
+          delimiter = SecureRandom.hex
+          File.open(ENV.fetch('GITHUB_OUTPUT'), 'a') do |output|
+            output.puts "notes<<#{delimiter}", notes, delimiter
+          end
+
+  test:
+    uses: ./.github/workflows/dart.yml
+
+  publish:
+    needs: [prepare, test]
+    permissions:
+      id-token: write
+    uses: dart-lang/setup-dart/.github/workflows/publish.yml@cee4e449d4fea02e63936d7de06aebedcd436e91 # v1
+    with:
+      use-flutter: false
+
+  release:
+    needs: [prepare, publish]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NOTES: ${{ needs.prepare.outputs.notes }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" \
+            --verify-tag --title "$GITHUB_REF_NAME" --notes "${NOTES:?Missing release notes}"
