@@ -7,9 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.1] - 2026-12-24
+
 ### Fixed
 
-- `h`/`hh` format tokens now render midnight as `12` instead of `0`.
+- `h` and `hh` now format midnight as `12` instead of `0` and `00`, respectively. [#48](https://github.com/dayjs/day.dart/pull/48)
 
 ## [1.1.0] - 2026-09-22
 
