@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- `h`/`hh` format tokens now render midnight as `12` instead of `0`.
+
 ## [1.1.0] - 2026-09-22
 
 All locales added or updated in this release were implemented with AI using [Unicode CLDR](https://github.com/unicode-org/cldr-json) as a reference.

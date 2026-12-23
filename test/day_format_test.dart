@@ -85,6 +85,17 @@ void main() {
       expect(d.format('hh'), equals('10'));
     });
 
+    test('h and hh use a 12-hour clock around midnight and noon', () {
+      final midnight = Day.fromString('2019-04-30T00:15:00');
+      final noon = Day.fromString('2019-04-30T12:15:00');
+      final afternoon = Day.fromString('2019-04-30T13:15:00');
+
+      expect(midnight.format('h:mm A'), equals('12:15 AM'));
+      expect(midnight.format('hh'), equals('12'));
+      expect(noon.format('h:mm A'), equals('12:15 PM'));
+      expect(afternoon.format('hh:mm a'), equals('01:15 pm'));
+    });
+
     test('m', () {
       expect(d.format('m'), equals('30'));
     });

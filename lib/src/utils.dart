@@ -124,7 +124,9 @@ String _monthName(Match match, Day day, String key) {
 }
 
 int _getHourAs12(int hour) {
-  return hour <= 12 ? hour : hour - 12;
+  final hour12 = hour % 12;
+
+  return hour12 == 0 ? 12 : hour12;
 }
 
 String _toAMOrPM(int hour, dynamic locale, [bool toLowercase = false]) {
